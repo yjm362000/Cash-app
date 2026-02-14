@@ -1,0 +1,403 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>收银核算 Pro</title>
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            background-color: #f4f6f9;
+            margin: 0;
+            padding: 0;
+            padding-bottom: 60vh;
+            /* 键盘防遮挡 */
+            padding-top: 130px;
+        }
+
+        /* 顶部固定栏 */
+        .top-bar {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 115px;
+            background: #2c3e50;
+            color: white;
+            z-index: 1000;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.2);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            padding: 0 20px;
+        }
+
+        .top-title {
+            font-size: 0.9rem;
+            opacity: 0.8;
+            margin-bottom: 5px;
+        }
+
+        .top-total {
+            font-size: 2.5rem;
+            font-weight: bold;
+            color: #f1c40f;
+        }
+
+        .top-status {
+            font-size: 0.9rem;
+            margin-top: 5px;
+            color: #bdc3c7;
+        }
+
+        /* 输入区域 */
+        .container {
+            padding: 15px;
+        }
+
+        /* 标题栏改为 Flex 布局，把总额放右边 */
+        .section-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-end;
+            margin: 25px 5px 10px 5px;
+            border-bottom: 2px solid #e0e0e0;
+            padding-bottom: 5px;
+        }
+
+        .section-title {
+            color: #7f8c8d;
+            font-size: 1.1rem;
+            font-weight: bold;
+        }
+
+        .section-subtotal {
+            font-size: 1.2rem;
+            font-weight: bold;
+        }
+
+        /* 纸币分项颜色 */
+        .bill-color {
+            color: #2980b9;
+        }
+
+        /* 硬币分项颜色 */
+        .coin-color {
+            color: #e67e22;
+        }
+
+        .input-row {
+            background: white;
+            border-radius: 12px;
+            padding: 12px 15px;
+            margin-bottom: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.05);
+        }
+
+        .money-label {
+            font-size: 1.2rem;
+            font-weight: bold;
+            color: #34495e;
+            display: flex;
+            align-items: center;
+        }
+
+        .money-icon {
+            font-size: 1.5rem;
+            margin-right: 10px;
+            width: 35px;
+            text-align: center;
+        }
+
+        input {
+            width: 80px;
+            height: 45px;
+            font-size: 1.4rem;
+            text-align: center;
+            border: 2px solid #ecf0f1;
+            border-radius: 8px;
+            background-color: #fafafa;
+            -webkit-appearance: none;
+        }
+
+        input:focus {
+            border-color: #3498db;
+            background-color: white;
+            outline: none;
+        }
+
+        /* 结果卡片 */
+        .result-card {
+            margin-top: 30px;
+            border-radius: 15px;
+            padding: 20px;
+            color: white;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+        }
+
+        .keep-card {
+            background: linear-gradient(135deg, #27ae60, #2ecc71);
+        }
+
+        .take-card {
+            background: linear-gradient(135deg, #c0392b, #e74c3c);
+            margin-top: 20px;
+        }
+
+        .card-title {
+            font-size: 1.3rem;
+            font-weight: bold;
+            border-bottom: 2px solid rgba(255, 255, 255, 0.3);
+            padding-bottom: 10px;
+            margin-bottom: 15px;
+            display: flex;
+            justify-content: space-between;
+        }
+
+        .item-row {
+            display: flex;
+            justify-content: space-between;
+            border-bottom: 1px dashed rgba(255, 255, 255, 0.2);
+            padding: 5px 0;
+        }
+
+        .reset-btn {
+            position: fixed;
+            top: 25px;
+            right: 20px;
+            background: rgba(255, 255, 255, 0.2);
+            border: 1px solid rgba(255, 255, 255, 0.5);
+            color: white;
+            padding: 5px 12px;
+            border-radius: 20px;
+            font-size: 0.9rem;
+            z-index: 1001;
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="top-bar">
+        <div class="top-title">收银台当前总额</div>
+        <div class="top-total" id="grandTotal">$0.00</div>
+        <div class="top-status" id="statusText">目标: 保留 $300.00</div>
+        <button class="reset-btn" onclick="resetAll()">🔄 清空</button>
+    </div>
+
+    <div class="container">
+        <div class="section-header">
+            <div class="section-title">💵 纸币 (Bills)</div>
+            <div class="section-subtotal bill-color" id="billsSubtotal">$0.00</div>
+        </div>
+
+        <div class="input-row">
+            <div class="money-label"><span class="money-icon">💯</span>$100</div><input type="number"
+                inputmode="numeric" id="b100" placeholder="0" oninput="calc()">
+        </div>
+        <div class="input-row">
+            <div class="money-label"><span class="money-icon">🏦</span>$50</div><input type="number" inputmode="numeric"
+                id="b50" placeholder="0" oninput="calc()">
+        </div>
+        <div class="input-row">
+            <div class="money-label"><span class="money-icon">💴</span>$20</div><input type="number" inputmode="numeric"
+                id="b20" placeholder="0" oninput="calc()">
+        </div>
+        <div class="input-row">
+            <div class="money-label"><span class="money-icon">💴</span>$10</div><input type="number" inputmode="numeric"
+                id="b10" placeholder="0" oninput="calc()">
+        </div>
+        <div class="input-row">
+            <div class="money-label"><span class="money-icon">💶</span>$5</div><input type="number" inputmode="numeric"
+                id="b5" placeholder="0" oninput="calc()">
+        </div>
+        <div class="input-row">
+            <div class="money-label"><span class="money-icon">💷</span>$1</div><input type="number" inputmode="numeric"
+                id="b1" placeholder="0" oninput="calc()">
+        </div>
+
+        <div class="section-header">
+            <div class="section-title">🪙 硬币 (Coins)</div>
+            <div class="section-subtotal coin-color" id="coinsSubtotal">$0.00</div>
+        </div>
+
+        <div class="input-row">
+            <div class="money-label"><span class="money-icon">🪙</span>25¢</div><input type="number" inputmode="numeric"
+                id="c25" placeholder="0" oninput="calc()">
+        </div>
+        <div class="input-row">
+            <div class="money-label"><span class="money-icon">⚪</span>10¢</div><input type="number" inputmode="numeric"
+                id="c10" placeholder="0" oninput="calc()">
+        </div>
+        <div class="input-row">
+            <div class="money-label"><span class="money-icon">⚪</span>5¢</div><input type="number" inputmode="numeric"
+                id="c5" placeholder="0" oninput="calc()">
+        </div>
+        <div class="input-row">
+            <div class="money-label"><span class="money-icon">🟤</span>1¢</div><input type="number" inputmode="numeric"
+                id="c1" placeholder="0" oninput="calc()">
+        </div>
+
+        <div class="result-card keep-card" id="keepCard" style="display:none;">
+            <div class="card-title">
+                <span>✅ 留在抽屉 (Keep)</span>
+                <span id="keepTotal">$0.00</span>
+            </div>
+            <div class="item-list" id="keepList"></div>
+        </div>
+
+        <div class="result-card take-card" id="takeCard" style="display:none;">
+            <div class="card-title">
+                <span>🚀 拿去存钱 (Take Out)</span>
+                <span id="takeTotal">$0.00</span>
+            </div>
+            <div class="item-list" id="takeList"></div>
+        </div>
+
+        <div id="warnMsg"
+            style="text-align: center; margin-top: 30px; color: #e74c3c; font-weight: bold; display: none;">
+            ⚠️ 钱不够 $300，不要拿走任何钱！
+        </div>
+
+    </div>
+
+    <script>
+        const TARGET = 300;
+
+        // 面额定义：从大到小排列，方便逆向计算
+        // 增加 type 属性方便分类统计
+        const moneyTypes = [
+            { val: 100, id: 'b100', label: '$100 纸币', type: 'bill' },
+            { val: 50, id: 'b50', label: '$50 纸币', type: 'bill' },
+            { val: 20, id: 'b20', label: '$20 纸币', type: 'bill' },
+            { val: 10, id: 'b10', label: '$10 纸币', type: 'bill' },
+            { val: 5, id: 'b5', label: '$5 纸币', type: 'bill' },
+            { val: 1, id: 'b1', label: '$1 纸币', type: 'bill' },
+            { val: 0.25, id: 'c25', label: '25¢ 硬币', type: 'coin' },
+            { val: 0.10, id: 'c10', label: '10¢ 硬币', type: 'coin' },
+            { val: 0.05, id: 'c5', label: '5¢ 硬币', type: 'coin' },
+            { val: 0.01, id: 'c1', label: '1¢ 硬币', type: 'coin' }
+        ];
+
+        function calc() {
+            let inventory = {};
+            let totalAmount = 0;
+            let billsSubtotal = 0;
+            let coinsSubtotal = 0;
+
+            // 1. 获取输入 并 计算分项总和
+            moneyTypes.forEach(m => {
+                let val = document.getElementById(m.id).value;
+                inventory[m.id] = val === "" ? 0 : parseFloat(val);
+
+                let lineTotal = inventory[m.id] * m.val;
+                totalAmount += lineTotal;
+
+                // 分类累计
+                if (m.type === 'bill') {
+                    billsSubtotal += lineTotal;
+                } else {
+                    coinsSubtotal += lineTotal;
+                }
+            });
+
+            // 更新显示
+            document.getElementById('grandTotal').innerText = "$" + totalAmount.toFixed(2);
+            document.getElementById('billsSubtotal').innerText = "$" + billsSubtotal.toFixed(2);
+            document.getElementById('coinsSubtotal').innerText = "$" + coinsSubtotal.toFixed(2);
+
+            // 2. 核心算法 (逆向思维：优先拿走大钱)
+
+            if (totalAmount < TARGET) {
+                // 钱不够300
+                document.getElementById('keepCard').style.display = 'block';
+                document.getElementById('takeCard').style.display = 'none';
+                document.getElementById('warnMsg').style.display = 'block';
+                document.getElementById('statusText').innerText = "还差 $" + (TARGET - totalAmount).toFixed(2);
+
+                // 显示所有钱都在抽屉里
+                renderCard('keep', inventory, moneyTypes);
+                return;
+            }
+
+            // 钱够了，计算需要拿走多少
+            let amountToTake = totalAmount - TARGET;
+            let planTake = {};
+            moneyTypes.forEach(m => planTake[m.id] = 0); // 初始化
+
+            // 从大到小遍历，尽可能拿走大面额
+            moneyTypes.forEach(m => {
+                let count = inventory[m.id];
+                if (count > 0 && amountToTake >= 0.01) {
+                    // 需要拿走几张？
+                    let needTake = Math.floor(amountToTake / m.val);
+                    // 浮点数误差修正
+                    if ((amountToTake / m.val) - needTake > 0.99) needTake++;
+
+                    // 实际能拿走几张 (不能超过库存)
+                    let actualTake = Math.min(needTake, count);
+
+                    planTake[m.id] = actualTake;
+                    amountToTake -= (actualTake * m.val);
+                    amountToTake = Math.round(amountToTake * 100) / 100;
+                }
+            });
+
+            // 剩下的就是留在抽屉里的
+            let planKeep = {};
+            let keepTotal = 0;
+            moneyTypes.forEach(m => {
+                planKeep[m.id] = inventory[m.id] - planTake[m.id];
+                keepTotal += planKeep[m.id] * m.val;
+            });
+
+            // 3. 渲染结果
+            renderCard('keep', planKeep, moneyTypes);
+            renderCard('take', planTake, moneyTypes);
+
+            document.getElementById('keepCard').style.display = 'block';
+            document.getElementById('takeCard').style.display = 'block';
+            document.getElementById('warnMsg').style.display = 'none';
+            document.getElementById('statusText').innerText = "✅ 完美分配";
+        }
+
+        function renderCard(type, plan, types) {
+            let listHtml = "";
+            let cardTotal = 0;
+
+            // 显示时，把顺序反过来 (从小到大? 不，还是从大到小看着舒服)
+            // 这里我们保持从大到小显示
+            types.forEach(m => {
+                let count = plan[m.id];
+                if (count > 0) {
+                    let sum = count * m.val;
+                    cardTotal += sum;
+                    listHtml += `
+                        <div class="item-row">
+                            <span>${m.label} x ${count}</span>
+                            <span>$${sum.toFixed(2)}</span>
+                        </div>
+                    `;
+                }
+            });
+
+            document.getElementById(type + 'List').innerHTML = listHtml;
+            document.getElementById(type + 'Total').innerText = "$" + cardTotal.toFixed(2);
+        }
+
+        function resetAll() {
+            if (confirm('确定清空所有数字吗？')) {
+                document.querySelectorAll('input').forEach(i => i.value = '');
+                calc();
+                window.scrollTo(0, 0);
+            }
+        }
+    </script>
+</body>
+
+</html>
